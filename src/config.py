@@ -1,5 +1,5 @@
 GAME_VERSION = "1.0.0"
-GITHUB_REPO = "Oski/Blockblast"
+GITHUB_REPO = "https://github.com/Oskili/BlockBast.git"
 
 FPS = 60
 
