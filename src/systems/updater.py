@@ -10,7 +10,13 @@ from src.config import GAME_VERSION, GITHUB_REPO
 
 class AutoUpdater:
     def __init__(self, repo=GITHUB_REPO, current_version=GAME_VERSION):
-        self.repo = repo
+        # Normalize repo to "owner/repo" format even if full URL is passed
+        clean_repo = repo
+        if "github.com/" in clean_repo:
+            clean_repo = clean_repo.split("github.com/")[-1]
+        if clean_repo.endswith(".git"):
+            clean_repo = clean_repo[:-4]
+        self.repo = clean_repo.strip("/")
         self.current_version = current_version
         self.latest_version = None
         self.download_url = None
