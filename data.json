@@ -1,0 +1,23 @@
+{
+  "highscores": {
+    "classic": 5000,
+    "timed": 5000,
+    "zen": 0
+  },
+  "achievements": {
+    "first_line": true,
+    "score1000": true,
+    "combo5": true,
+    "timed200": true,
+    "games10": true
+  },
+  "theme": "cyberpunk",
+  "games_played": 22,
+  "stats": {
+    "total_lines_cleared": 184,
+    "total_pieces_placed": 534,
+    "max_combo": 8,
+    "total_playtime_seconds": 1951,
+    "total_score": 24290
+  }
+}
