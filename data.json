@@ -9,15 +9,16 @@
     "score1000": true,
     "combo5": true,
     "timed200": true,
-    "games10": true
+    "games10": true,
+    "zen100": true
   },
   "theme": "cyberpunk",
   "games_played": 22,
   "stats": {
-    "total_lines_cleared": 184,
-    "total_pieces_placed": 534,
+    "total_lines_cleared": 193,
+    "total_pieces_placed": 562,
     "max_combo": 8,
-    "total_playtime_seconds": 1951,
-    "total_score": 24290
+    "total_playtime_seconds": 2025,
+    "total_score": 25720
   }
 }

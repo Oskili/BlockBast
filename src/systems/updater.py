@@ -122,10 +122,27 @@ class AutoUpdater:
                         on_complete()
                     sys.exit(0)
                 else:
-                    # In development or zip mode: open the folder and release notes
-                    self.status_message = f"Descarga completa: {target_filename}"
-                    if self.release_page_url:
-                        webbrowser.open(self.release_page_url)
+                    # Portable / Zip mode: auto-extract over game folder and restart
+                    game_dir = os.path.abspath(os.getcwd())
+                    temp_dir = os.path.join(game_dir, "_update_temp")
+                    main_py_path = os.path.join(game_dir, "main.py")
+                    bat_path = os.path.join(game_dir, "Jugar.bat")
+
+                    ps_commands = [
+                        "Start-Sleep -Milliseconds 800",
+                        f"if (Test-Path '{temp_dir}') {{ Remove-Item -Path '{temp_dir}' -Recurse -Force }}",
+                        f"Expand-Archive -Path '{target_path}' -DestinationPath '{temp_dir}' -Force",
+                        f"$src = if (Test-Path '{temp_dir}\\BlockBlast_Portable') {{ '{temp_dir}\\BlockBlast_Portable\\*' }} else {{ '{temp_dir}\\*' }}",
+                        f"Copy-Item -Path $src -Destination '{game_dir}' -Recurse -Force",
+                        f"Remove-Item -Path '{temp_dir}' -Recurse -Force",
+                        f"if (Test-Path '{target_path}') {{ Remove-Item -Path '{target_path}' -Force }}",
+                        f"if (Test-Path '{bat_path}') {{ Start-Process '{bat_path}' }} else {{ Start-Process '{sys.executable}' -ArgumentList '{main_py_path}' }}"
+                    ]
+                    cmd = "; ".join(ps_commands)
+                    subprocess.Popen(["powershell", "-WindowStyle", "Hidden", "-Command", cmd], shell=False)
+                    if on_complete:
+                        on_complete()
+                    sys.exit(0)
             except Exception as e:
                 self.status_message = f"Error al actualizar: {str(e)[:30]}"
                 self.is_downloading = False
