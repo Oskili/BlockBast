@@ -13,13 +13,13 @@
     "zen100": true
   },
   "theme": "inferno",
-  "games_played": 25,
+  "games_played": 26,
   "stats": {
-    "total_lines_cleared": 221,
-    "total_pieces_placed": 675,
+    "total_lines_cleared": 222,
+    "total_pieces_placed": 678,
     "max_combo": 8,
     "total_playtime_seconds": 2263,
-    "total_score": 30750
+    "total_score": 30850
   },
   "completed_challenges": [
     1

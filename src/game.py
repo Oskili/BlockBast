@@ -766,8 +766,6 @@ class Game:
     def _render(self, mx, my):
         if self.screens.state == "playing":
             self._draw_game(mx, my)
-        elif self.screens.state in ("menu", "mode_select", "multi_menu", "achievements", "theme_select"):
-            self.screens.draw(self.screen)
         elif self.screens.state in ("multi_host", "multi_join"):
             lobby_data = {
                 "connected_players": self.network.get_connected_players(),
@@ -778,6 +776,8 @@ class Game:
             self.screens.draw(self.screen, lobby_data)
         elif self.screens.state in ("pause", "game_over"):
             self.screens.draw(self.screen, self.screens.game_data)
+        else:
+            self.screens.draw(self.screen)
 
     def _draw_game(self, mx, my):
         t = get_theme(self.current_theme)

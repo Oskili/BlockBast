@@ -217,7 +217,7 @@ class ScreenManager:
         ]
 
     def update(self, dt):
-        if self.state in ("menu", "mode_select", "multi_menu", "multi_host", "multi_join", "achievements", "theme_select"):
+        if self.state not in ("playing", "pause", "game_over"):
             self.auto_game.update(dt, self.selected_theme)
 
     def handle_event(self, event, mx, my):
@@ -404,7 +404,7 @@ class ScreenManager:
     def draw(self, surface, game_data=None):
         t = get_theme(self.selected_theme)
         
-        if self.state in ("menu", "mode_select", "challenge_select", "changelog", "multi_menu", "multi_host", "multi_join", "achievements", "theme_select"):
+        if self.state not in ("playing", "pause", "game_over"):
             self.auto_game.draw(surface, self.width, self.height)
         else:
             surface.fill(t["bg"])
