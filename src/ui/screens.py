@@ -364,6 +364,9 @@ class ScreenManager:
             if "jugar" in norm or "nuevo" in norm or "reiniciar" in norm:
                 if self.selected_mode == "online_versus":
                     self.state = "multi_menu"
+                elif self.selected_mode == "challenge":
+                    self.state = "playing"
+                    return "start_challenge"
                 else:
                     self.state = "playing"
                     return "restart"
@@ -836,6 +839,16 @@ class ScreenManager:
                     winner = "¡Jugador 1 gana!" if p1 > p2 else "¡Jugador 2 gana!" if p2 > p1 else "¡Empate!"
                     draw_text(surface, winner, self.font_medium, t["highlight"], cx, modal_rect.y + int(75 * scale))
                     draw_text(surface, f"P1: {p1}   vs   P2: {p2}", self.font_medium, (220, 220, 220), cx, modal_rect.y + int(120 * scale))
+                elif mode == "challenge":
+                    is_comp = game_data.get("is_completed", False)
+                    c_name = game_data.get("challenge_name", "Desafío")
+                    status_txt = "⭐ ¡DESAFÍO COMPLETADO!" if is_comp else "❌ DESAFÍO FALLIDO"
+                    status_col = (80, 220, 120) if is_comp else (255, 90, 90)
+                    draw_text(surface, status_txt, self.font_large, status_col, cx, modal_rect.y + int(70 * scale))
+                    draw_text(surface, c_name, self.font_small, (200, 210, 230), cx, modal_rect.y + int(112 * scale))
+                    score = game_data.get("score", 0)
+                    lines = game_data.get("lines_cleared", 0)
+                    draw_text(surface, f"Puntaje: {score} pts  •  Líneas: {lines}", self.font_medium, t["highlight"], cx, modal_rect.y + int(155 * scale))
                 else:
                     score = game_data.get("score", 0)
                     hs = self.storage.get_highscore(mode)

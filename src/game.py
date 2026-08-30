@@ -544,6 +544,20 @@ class Game:
                 "player1_score": p1_score,
                 "player2_score": p2_score,
             }
+        elif self.game_mode == "challenge":
+            cid = getattr(self, "current_challenge_id", 1)
+            from src.core.challenges import CHALLENGES
+            cdata = CHALLENGES.get(cid, CHALLENGES[1])
+            is_completed = cid in self.storage.get_completed_challenges()
+            game_data = {
+                "score": self.scoring.score,
+                "mode": "challenge",
+                "challenge_id": cid,
+                "challenge_name": cdata.get("name", f"Nivel {cid}"),
+                "is_completed": is_completed,
+                "lines_cleared": self.challenge_lines_cleared,
+                "board": self.board,
+            }
         else:
             prev_hs = self.storage.get_highscore(self.game_mode)
             is_new_hs = (self.scoring.score > prev_hs and self.scoring.score > 0)
@@ -622,6 +636,7 @@ class Game:
                     break
                 elif result in ("start_game", "restart", "start_challenge"):
                     self._start_game()
+                    continue
                 elif result == "host_game":
                     self.network.start_host()
                 elif result == "toggle_fair_play":
@@ -632,6 +647,7 @@ class Game:
                     self.network.start_game_signal()
                     self.screens.selected_mode = "online_versus"
                     self._start_game()
+                    continue
                 elif result == "join_game":
                     self.network.connect(self.screens.input_ip.strip())
                 elif result == "cancel_network":

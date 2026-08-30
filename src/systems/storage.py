@@ -48,25 +48,33 @@ class Storage:
                 self.data[k] = v.copy() if isinstance(v, dict) else v
 
     def save(self):
-        # Atomic write: write to temp file on same filesystem, flush & sync, then os.replace
         dir_name = os.path.dirname(os.path.abspath(DATA_FILE))
+        temp_name = None
         try:
             with tempfile.NamedTemporaryFile("w", dir=dir_name, delete=False, encoding="utf-8") as tf:
                 temp_name = tf.name
                 json.dump(self.data, tf, indent=2)
                 tf.flush()
-                os.fsync(tf.fileno())
 
-            # Update backup before replacing main
+            # Backup existing before replacing
             if os.path.exists(DATA_FILE):
                 try:
-                    os.replace(DATA_FILE, BACKUP_FILE)
+                    with open(DATA_FILE, "r", encoding="utf-8") as rf:
+                        content = rf.read()
+                    with open(BACKUP_FILE, "w", encoding="utf-8") as wf:
+                        wf.write(content)
                 except Exception:
                     pass
 
             os.replace(temp_name, DATA_FILE)
         except Exception:
-            if "temp_name" in locals() and os.path.exists(temp_name):
+            # Fallback direct write if os.replace fails
+            try:
+                with open(DATA_FILE, "w", encoding="utf-8") as f:
+                    json.dump(self.data, f, indent=2)
+            except Exception:
+                pass
+            if temp_name and os.path.exists(temp_name):
                 try:
                     os.remove(temp_name)
                 except Exception:
