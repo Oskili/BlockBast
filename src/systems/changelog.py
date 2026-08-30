@@ -4,6 +4,18 @@ In-game version history and structured release notes.
 
 CHANGELOG = [
     {
+        "version": "1.4.1",
+        "date": "Agosto 2026",
+        "title": "Parche de Estabilidad y Limpieza Visual",
+        "changes": [
+            ("[ARREGLO]", "Solución al congelamiento de pantalla en la selección de Desafíos.", (80, 220, 120)),
+            ("[MEJORA]", "Interfaz minimalista limpia: eliminación total de emojis en botones y textos.", (255, 200, 50)),
+            ("[MEJORA]", "Optimización del guardado de partidas en Windows evitando bloqueos de archivo.", (255, 200, 50)),
+            ("[MEJORA]", "Pantalla de victoria y derrota específica para el Modo Desafíos.", (255, 200, 50)),
+            ("[SISTEMA]", "Pruebas de integración de extremo a extremo automatizadas.", (100, 180, 255)),
+        ],
+    },
+    {
         "version": "1.4.0",
         "date": "Agosto 2026",
         "title": "Renovación Visual, Desafíos y Reroll",
@@ -20,7 +32,7 @@ CHANGELOG = [
         ],
     },
     {
-        "version": "1.5.0",
+        "version": "1.3.0",
         "date": "Julio 2026",
         "title": "Actualización Multijugador y Red",
         "changes": [
@@ -55,4 +67,4 @@ CHANGELOG = [
 
 
 def get_latest_version():
-    return CHANGELOG[0]["version"] if CHANGELOG else "1.4.0"
+    return CHANGELOG[0]["version"] if CHANGELOG else "1.4.1"
