@@ -124,8 +124,8 @@ class Game:
         btn_w = int(160 * scale)
         btn_h = int(42 * scale)
         btn_y = self.board_y + self.board_h + int(14 * scale)
-        sound_status = "🔊 Sonido: ON [M]" if self.sound.enabled else "🔇 Sonido: OFF [M]"
-        self.hud_pause_btn = Button(self.board_x, btn_y, btn_w, btn_h, "⏸ Pausa [ESC]", self.font_small, (45, 50, 65))
+        sound_status = "Sonido: ON [M]" if self.sound.enabled else "Sonido: OFF [M]"
+        self.hud_pause_btn = Button(self.board_x, btn_y, btn_w, btn_h, "Pausa [ESC]", self.font_small, (45, 50, 65))
         self.hud_sound_btn = Button(self.board_x + btn_w + int(12 * scale), btn_y, btn_w + int(15 * scale), btn_h, sound_status, self.font_small, (45, 50, 65))
 
         # Sidebar Reroll Button
@@ -133,7 +133,7 @@ class Game:
         reroll_h = int(36 * scale)
         reroll_x = self.sidebar_x + (self.sidebar_w - reroll_w) // 2
         reroll_y = self.board_y + self.board_h - int(10 * scale)
-        self.hud_reroll_btn = Button(reroll_x, reroll_y, reroll_w, reroll_h, "🎲 Reroll [X]", self.font_small, (35, 75, 105))
+        self.hud_reroll_btn = Button(reroll_x, reroll_y, reroll_w, reroll_h, "Reroll [X]", self.font_small, (35, 75, 105))
 
     def _draw_bevel_block(self, surface, x, y, size, color, radius=4):
         if not color:
@@ -152,8 +152,8 @@ class Game:
             self.rerolls_left -= 1
             self.sound.play("rotate")
             self._new_round()
-            self.particles.emit_text(self.sidebar_x + self.sidebar_w // 2, self.board_y + 110, "🎲 ¡PIEZAS NUEVAS!", (255, 230, 80), self.font_medium, rainbow=True)
-            self.hud_reroll_btn.text = "🎲 Reroll (0)"
+            self.particles.emit_text(self.sidebar_x + self.sidebar_w // 2, self.board_y + 110, "¡PIEZAS NUEVAS!", (255, 230, 80), self.font_medium, rainbow=True)
+            self.hud_reroll_btn.text = "Reroll (0)"
             self.hud_reroll_btn.bg_color = (40, 45, 55)
 
     def _new_round(self):
@@ -175,7 +175,7 @@ class Game:
         self.versus_rng = None
         self.cell_pop_animations.clear()
         self.rerolls_left = 1
-        self.hud_reroll_btn.text = "🎲 Reroll [X]"
+        self.hud_reroll_btn.text = "Reroll [X]"
         self.hud_reroll_btn.bg_color = (35, 75, 105)
         self.challenge_lines_cleared = 0
 
@@ -360,7 +360,7 @@ class Game:
                 points *= 2
                 if not was_fever:
                     self.sound.play("fever")
-                    self.particles.emit_text(impact_x, impact_y - 100, "🔥 ¡MODO FIEBRE x2! 🔥", (255, 190, 30), self.font_large, duration=1.4, rainbow=True)
+                    self.particles.emit_text(impact_x, impact_y - 100, "¡MODO FIEBRE x2!", (255, 190, 30), self.font_large, duration=1.4, rainbow=True)
 
             self.storage.increment_stat("total_lines_cleared", lines)
             self.storage.increment_stat("total_score", points)
@@ -399,7 +399,7 @@ class Game:
                 self.scoring.score += 500
                 self.storage.increment_stat("total_score", 500)
                 self.particles.emit_all_clear(self.board_x + self.board_w // 2, self.board_y + self.board_h // 2)
-                self.particles.emit_text(self.board_x + self.board_w // 2, self.board_y + self.board_h // 2, "🌟 ¡TABLERO LIMPIO! +500 🌟", (255, 235, 40), self.font_large, duration=2.0, rainbow=True)
+                self.particles.emit_text(self.board_x + self.board_w // 2, self.board_y + self.board_h // 2, "¡TABLERO LIMPIO! +500", (255, 235, 40), self.font_large, duration=2.0, rainbow=True)
                 self.shake_time = 0.4
                 self.shake_intensity = 8
 
@@ -423,7 +423,7 @@ class Game:
                     self.storage.complete_challenge(cid)
                     self.sound.play("fever")
                     self.particles.emit_all_clear(self.board_x + self.board_w // 2, self.board_y + self.board_h // 2)
-                    self.particles.emit_text(self.board_x + self.board_w // 2, self.board_y + self.board_h // 2, "🎉 ¡DESAFÍO COMPLETADO! 🎉", (80, 255, 120), self.font_large, duration=2.5, rainbow=True)
+                    self.particles.emit_text(self.board_x + self.board_w // 2, self.board_y + self.board_h // 2, "¡DESAFÍO COMPLETADO!", (80, 255, 120), self.font_large, duration=2.5, rainbow=True)
 
             # Punchy dynamic screen shake on multi-line or combos
             self.shake_time = min(0.35, 0.14 + lines * 0.05 + self.scoring.combo * 0.02)
@@ -494,7 +494,7 @@ class Game:
 
         cx = self.board_x + self.board_w // 2
         cy = self.board_y + self.board_h // 2
-        self.particles.emit_text(cx, cy, "✨ ¡Respiro Zen! ✨", (100, 255, 255), self.font_large, duration=1.5)
+        self.particles.emit_text(cx, cy, "¡Respiro Zen!", (100, 255, 255), self.font_large, duration=1.5)
         self.sound.play("clear")
 
     def _can_any_piece_fit(self):
@@ -624,7 +624,7 @@ class Game:
                 elif event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_m:
                         enabled = self.sound.toggle()
-                        self.hud_sound_btn.text = "🔊 Sonido: ON [M]" if enabled else "🔇 Sonido: OFF [M]"
+                        self.hud_sound_btn.text = "Sonido: ON [M]" if enabled else "Sonido: OFF [M]"
                     elif event.key == pygame.K_F11:
                         pygame.display.toggle_fullscreen()
 
@@ -684,7 +684,7 @@ class Game:
                                 continue
                             elif self.hud_sound_btn.clicked(mx, my):
                                 enabled = self.sound.toggle()
-                                self.hud_sound_btn.text = "🔊 Sonido: ON [M]" if enabled else "🔇 Sonido: OFF [M]"
+                                self.hud_sound_btn.text = "Sonido: ON [M]" if enabled else "Sonido: OFF [M]"
                                 self.sound.play("click")
                                 continue
                             elif self.hud_reroll_btn.clicked(mx, my):
@@ -798,7 +798,7 @@ class Game:
             fever_pulse = abs(math.sin(self.pulse_timer * 8))
             glow_col = (255, int(130 + 100 * fever_pulse), 20)
             pygame.draw.rect(self.screen, glow_col, board_rect.inflate(8, 8), 4, border_radius=6)
-            fever_txt = self.font_medium.render("🔥 FIEBRE x2 🔥", True, (255, 190, 40))
+            fever_txt = self.font_medium.render("FIEBRE x2", True, (255, 190, 40))
             self.screen.blit(fever_txt, (self.board_x + 180, 50))
         elif self.scoring.combo >= 2:
             r = int(128 + 120 * math.sin(self.pulse_timer * 5))
@@ -890,7 +890,7 @@ class Game:
             self.screen.blit(c_val, (combo_pill.x + int(10 * scale), combo_pill.y + int(18 * scale)))
 
         if self.game_mode in ("timed", "online_versus"):
-            label = "⏱ TIEMPO" if self.game_mode == "timed" else "⚔ VERSUS"
+            label = "TIEMPO" if self.game_mode == "timed" else "VERSUS"
             t_pill = pygame.Rect(self.board_x + self.board_w - int(130 * scale), hud_y, int(130 * scale), int(48 * scale))
             pygame.draw.rect(self.screen, (38, 22, 28), t_pill, border_radius=10)
             pygame.draw.rect(self.screen, (230, 80, 80), t_pill, 1, border_radius=10)
@@ -1002,9 +1002,9 @@ class Game:
                 r_grid = r_data.get("grid")
                 r_alive = r_data.get("is_alive", True)
 
-                r_title = self.font_small.render(f"👤 {r_name[:8]}", True, (240, 240, 250))
+                r_title = self.font_small.render(f"{r_name[:8]}", True, (240, 240, 250))
                 self.screen.blit(r_title, (center_x - 75, 342))
-                live_txt = self.font_small.render("● VIVO", True, live_col)
+                live_txt = self.font_small.render("VIVO", True, live_col)
                 self.screen.blit(live_txt, (center_x + 25, 342))
 
                 score_txt = self.font_medium.render(f"{r_score} pts", True, t["highlight"])

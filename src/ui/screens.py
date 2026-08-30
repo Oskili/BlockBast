@@ -61,8 +61,8 @@ class ScreenManager:
         scale = self.ui_scale
         tab_w = int(190 * scale)
         tab_h = int(36 * scale)
-        self.tab_achievements_btn = Button(cx - tab_w - int(10 * scale), int(60 * scale), tab_w, tab_h, "🏆 Logros", self.font_small, (45, 55, 75))
-        self.tab_stats_btn = Button(cx + int(10 * scale), int(60 * scale), tab_w, tab_h, "📊 Estadísticas", self.font_small, (45, 55, 75))
+        self.tab_achievements_btn = Button(cx - tab_w - int(10 * scale), int(60 * scale), tab_w, tab_h, "Logros", self.font_small, (45, 55, 75))
+        self.tab_stats_btn = Button(cx + int(10 * scale), int(60 * scale), tab_w, tab_h, "Estadísticas", self.font_small, (45, 55, 75))
         self._build_menu()
         self._build_mode_select()
         self._build_challenge_select()
@@ -105,7 +105,7 @@ class ScreenManager:
         self.buttons["mode_select"] = [
             Button(cx - btn_w // 2, start_y, btn_w, btn_h, "Clásico", self.font_medium, (50, 125, 75)),
             Button(cx - btn_w // 2, start_y + btn_spacing, btn_w, btn_h, "Contrarreloj (120s)", self.font_medium, (160, 105, 35)),
-            Button(cx - btn_w // 2, start_y + btn_spacing * 2, btn_w, btn_h, "🧩 Desafíos", self.font_medium, (65, 80, 140)),
+            Button(cx - btn_w // 2, start_y + btn_spacing * 2, btn_w, btn_h, "Desafíos y Puzles", self.font_medium, (65, 80, 140)),
             Button(cx - btn_w // 2, start_y + btn_spacing * 3, btn_w, btn_h, "Zen", self.font_medium, (60, 115, 155)),
             Button(cx - btn_w // 2, start_y + btn_spacing * 4, btn_w, btn_h, "Multijugador", self.font_medium, (135, 65, 135)),
             Button(cx - btn_w // 2, start_y + btn_spacing * 5 + int(6 * scale), btn_w, int(40 * scale), "Volver", self.font_medium, (85, 85, 100)),
@@ -129,8 +129,8 @@ class ScreenManager:
         btn_w = int(140 * scale)
         btn_h = int(38 * scale)
         self.buttons["changelog"] = [
-            Button(cx - int(195 * scale), btn_y, btn_w, btn_h, "◀ Anterior", self.font_small, (45, 55, 75)),
-            Button(cx + int(55 * scale), btn_y, btn_w, btn_h, "Siguiente ▶", self.font_small, (45, 55, 75)),
+            Button(cx - int(195 * scale), btn_y, btn_w, btn_h, "Anterior", self.font_small, (45, 55, 75)),
+            Button(cx + int(55 * scale), btn_y, btn_w, btn_h, "Siguiente", self.font_small, (45, 55, 75)),
             Button(cx - int(70 * scale), btn_y, int(140 * scale), btn_h, "Volver", self.font_medium, (85, 85, 100)),
         ]
 
@@ -155,10 +155,10 @@ class ScreenManager:
         cx = self._cx()
         scale = self.ui_scale
         btn_w = int(320 * scale)
-        self.fair_play_btn = Button(cx - btn_w // 2, min(self.height - int(175 * scale), int(355 * scale)), btn_w, int(38 * scale), "⚖ Partida Justa: ACTIVADA", self.font_small, (35, 80, 70))
+        self.fair_play_btn = Button(cx - btn_w // 2, min(self.height - int(175 * scale), int(355 * scale)), btn_w, int(38 * scale), "Partida Justa: ACTIVADA", self.font_small, (35, 80, 70))
         self.buttons["multi_host"] = [
             self.fair_play_btn,
-            Button(cx - btn_w // 2, min(self.height - int(130 * scale), int(405 * scale)), btn_w, int(48 * scale), "▶ INICIAR PARTIDA", self.font_medium, (50, 125, 75)),
+            Button(cx - btn_w // 2, min(self.height - int(130 * scale), int(405 * scale)), btn_w, int(48 * scale), "INICIAR PARTIDA", self.font_medium, (50, 125, 75)),
             Button(cx - btn_w // 2, min(self.height - int(72 * scale), int(465 * scale)), btn_w, int(42 * scale), "Cancelar", self.font_medium, (125, 45, 45)),
         ]
 
@@ -462,7 +462,7 @@ class ScreenManager:
             btn.draw(surface)
 
         # Version badge / Changelog button at bottom right
-        ver_str = f"🚀 v{GAME_VERSION} - Novedades"
+        ver_str = f"v{GAME_VERSION} - Novedades"
         ver_surf = self.font_small.render(ver_str, True, (210, 220, 240))
         vw, vh = ver_surf.get_size()
         badge_w, badge_h = vw + int(18 * scale), vh + int(10 * scale)
@@ -496,7 +496,7 @@ class ScreenManager:
                 pulse = int(180 + 75 * math.sin(pygame.time.get_ticks() * 0.006))
                 pygame.draw.rect(surface, (25, 75, 45), self.update_badge_rect, border_radius=8)
                 pygame.draw.rect(surface, (80, pulse, 120), self.update_badge_rect, 2, border_radius=8)
-                draw_text(surface, f"🚀 ¡Nueva versión v{self.updater.latest_version}! Clic para actualizar", self.font_small, (255, 255, 255), cx, badge_y + int(8 * scale))
+                draw_text(surface, f"¡Nueva versión v{self.updater.latest_version}! Clic para actualizar", self.font_small, (255, 255, 255), cx, badge_y + int(8 * scale))
         elif self.updater.status_message:
             draw_text(surface, self.updater.status_message, self.font_small, (150, 160, 180), cx, 20)
 
@@ -554,7 +554,7 @@ class ScreenManager:
             desc_surf = self.font_small.render(cdata["description"], True, (150, 160, 185))
             surface.blit(desc_surf, (cx - card_w // 2 + int(14 * scale), y + int(34 * scale)))
 
-            badge_txt = "⭐ SUPERADO" if is_done else "JUGAR ▶"
+            badge_txt = "SUPERADO" if is_done else "JUGAR"
             badge_col = (80, 220, 120) if is_done else (100, 200, 255)
             badge_surf = self.font_small.render(badge_txt, True, badge_col)
             surface.blit(badge_surf, (cx + card_w // 2 - badge_surf.get_width() - int(14 * scale), y + int(20 * scale)))
@@ -661,17 +661,17 @@ class ScreenManager:
             pygame.draw.rect(surface, (30, 45, 60) if is_me else (28, 32, 45), slot_rect, border_radius=6)
             pygame.draw.rect(surface, (70, 140, 200) if is_me else (50, 55, 75), slot_rect, 1, border_radius=6)
 
-            tag = " (Anfitrión - Tú)" if is_me else " (Conectado ✓)"
-            p_surf = self.font_small.render(f"●  {pname}{tag}", True, (255, 255, 255) if is_me else (210, 215, 230))
+            tag = " (Anfitrión - Tú)" if is_me else " (Conectado)"
+            p_surf = self.font_small.render(f"{pname}{tag}", True, (255, 255, 255) if is_me else (210, 215, 230))
             surface.blit(p_surf, (cx - p_surf.get_width() // 2, slot_rect.centery - p_surf.get_height() // 2))
 
-        self.fair_play_btn.text = f"⚖ Partida Justa (Piezas Idénticas): {'ON' if fair_play else 'OFF'}"
+        self.fair_play_btn.text = f"Partida Justa (Piezas Idénticas): {'ON' if fair_play else 'OFF'}"
         self.fair_play_btn.bg_color = (35, 80, 70) if fair_play else (75, 45, 45)
 
         start_btn = self.buttons["multi_host"][1]
         if len(players) >= 2:
             start_btn.bg_color = (40, 140, 70)
-            start_btn.text = f"▶ INICIAR ({len(players)} JUGADORES)"
+            start_btn.text = f"INICIAR ({len(players)} JUGADORES)"
         else:
             start_btn.bg_color = (55, 60, 75)
             start_btn.text = "Esperando rivales..."
@@ -694,12 +694,12 @@ class ScreenManager:
             pygame.draw.rect(surface, (20, 24, 35), card_rect, border_radius=12)
             pygame.draw.rect(surface, (50, 200, 120), card_rect, 2, border_radius=12)
 
-            draw_text(surface, "✓ ¡CONECTADO A LA SALA!", self.font_medium, (50, 255, 120), cx, 125)
+            draw_text(surface, "¡CONECTADO A LA SALA!", self.font_medium, (50, 255, 120), cx, 125)
             draw_text(surface, f"Jugadores en la partida: {len(players)}", self.font_small, (220, 220, 240), cx, 160)
 
             for i, (pid, pname) in enumerate(players[:4]):
                 py = 190 + i * 26
-                draw_text(surface, f"● {pname}", self.font_small, (200, 210, 230), cx, py)
+                draw_text(surface, f"{pname}", self.font_small, (200, 210, 230), cx, py)
 
             pulse = int(180 + 75 * math.sin(pygame.time.get_ticks() * 0.006))
             draw_text(surface, "Esperando que el anfitrión inicie...", self.font_medium, (255, pulse, 80), cx, 305)
@@ -708,7 +708,7 @@ class ScreenManager:
         else:
             # LAN Discovered Rooms
             self.lan_room_rects.clear()
-            draw_text(surface, "📡 SALAS ENCONTRADAS EN TU RED (LAN)", self.font_small, (120, 220, 255), cx, 65)
+            draw_text(surface, "SALAS ENCONTRADAS EN TU RED (LAN)", self.font_small, (120, 220, 255), cx, 65)
 
             if lan_rooms:
                 for idx, room in enumerate(lan_rooms[:2]):
@@ -718,13 +718,13 @@ class ScreenManager:
                     pygame.draw.rect(surface, (25, 45, 65), r_rect, border_radius=8)
                     pygame.draw.rect(surface, (0, 220, 255), r_rect, 1, border_radius=8)
 
-                    r_title = self.font_small.render(f"🎮 {room['name']} ({room['players']}/4)", True, (255, 255, 255))
+                    r_title = self.font_small.render(f"{room['name']} ({room['players']}/4)", True, (255, 255, 255))
                     surface.blit(r_title, (cx - 145, ry + 6))
-                    fair_tag = "⚖ Justa" if room.get("fair_play", True) else "🎲 Azar"
+                    fair_tag = "Justa" if room.get("fair_play", True) else "Azar"
                     r_sub = self.font_small.render(f"IP: {room['ip']}  •  {fair_tag}", True, (150, 210, 235))
                     surface.blit(r_sub, (cx - 145, ry + 26))
 
-                    join_badge = self.font_small.render("ENTRAR ▶", True, (0, 255, 180))
+                    join_badge = self.font_small.render("ENTRAR", True, (0, 255, 180))
                     surface.blit(join_badge, (cx + 70, ry + 14))
             else:
                 pulse = int(160 + 80 * math.sin(pygame.time.get_ticks() * 0.006))
@@ -796,10 +796,10 @@ class ScreenManager:
             pygame.draw.rect(surface, (22, 24, 36), modal_rect, border_radius=16)
             pygame.draw.rect(surface, t["highlight"], modal_rect, 2, border_radius=16)
 
-            draw_text(surface, "⚔ RESULTADOS VERSUS ⚔", self.font_large, t["highlight"], cx, modal_rect.y + int(20 * scale), shadow=True)
+            draw_text(surface, "RESULTADOS VERSUS", self.font_large, t["highlight"], cx, modal_rect.y + int(20 * scale), shadow=True)
 
             all_scores = (game_data or {}).get("leaderboard", [])
-            medals = ["🥇 1º", "🥈 2º", "🥉 3º", "🎖 4º", "🎖 5º"]
+            medals = ["1º", "2º", "3º", "4º", "5º"]
             rank_colors = [(255, 215, 0), (200, 210, 225), (205, 127, 50), (180, 180, 190), (180, 180, 190)]
 
             for idx, (pname, pscore, is_me) in enumerate(all_scores[:4]):
@@ -842,7 +842,7 @@ class ScreenManager:
                 elif mode == "challenge":
                     is_comp = game_data.get("is_completed", False)
                     c_name = game_data.get("challenge_name", "Desafío")
-                    status_txt = "⭐ ¡DESAFÍO COMPLETADO!" if is_comp else "❌ DESAFÍO FALLIDO"
+                    status_txt = "¡DESAFÍO COMPLETADO!" if is_comp else "DESAFÍO FALLIDO"
                     status_col = (80, 220, 120) if is_comp else (255, 90, 90)
                     draw_text(surface, status_txt, self.font_large, status_col, cx, modal_rect.y + int(70 * scale))
                     draw_text(surface, c_name, self.font_small, (200, 210, 230), cx, modal_rect.y + int(112 * scale))
@@ -859,7 +859,7 @@ class ScreenManager:
                         badge_h = int(32 * scale)
                         badge_rect = pygame.Rect(cx - badge_w // 2, modal_rect.y + int(72 * scale), badge_w, badge_h)
                         pygame.draw.rect(surface, (200, 140, 20), badge_rect, border_radius=8)
-                        draw_text(surface, "★ ¡NUEVO RÉCORD! ★", self.font_small, (255, 255, 255), cx, modal_rect.y + int(78 * scale))
+                        draw_text(surface, "¡NUEVO RÉCORD!", self.font_small, (255, 255, 255), cx, modal_rect.y + int(78 * scale))
                         draw_text(surface, f"Puntaje: {score}", self.font_large, (255, 220, 50), cx, modal_rect.y + int(125 * scale))
                         draw_text(surface, f"Mejor Marca: {hs}", self.font_small, (180, 180, 180), cx, modal_rect.y + int(175 * scale))
                     else:
@@ -926,12 +926,12 @@ class ScreenManager:
             time_str = f"{hours}h {mins}m" if hours > 0 else f"{mins}m {secs}s"
 
             cards = [
-                ("🎮 Partidas Jugadas", str(self.storage.get_games_played()), "Total acumulado", t["highlight"]),
-                ("🧩 Piezas Colocadas", f"{stats.get('total_pieces_placed', 0):,}", "Piezas en tablero", (100, 200, 255)),
-                ("⚡ Líneas Despejadas", f"{stats.get('total_lines_cleared', 0):,}", "Filas y columnas", (255, 200, 50)),
-                ("🔥 Mayor Combo", f"x{stats.get('max_combo', 0)}", "Récord en racha", (255, 120, 50)),
-                ("⏱ Tiempo Jugado", time_str, "Tiempo en partida", (120, 255, 150)),
-                ("🏆 Puntos Totales", f"{stats.get('total_score', 0):,}", "Suma histórica", (255, 220, 100)),
+                ("Partidas Jugadas", str(self.storage.get_games_played()), "Total acumulado", t["highlight"]),
+                ("Piezas Colocadas", f"{stats.get('total_pieces_placed', 0):,}", "Piezas en tablero", (100, 200, 255)),
+                ("Líneas Despejadas", f"{stats.get('total_lines_cleared', 0):,}", "Filas y columnas", (255, 200, 50)),
+                ("Mayor Combo", f"x{stats.get('max_combo', 0)}", "Récord en racha", (255, 120, 50)),
+                ("Tiempo Jugado", time_str, "Tiempo en partida", (120, 255, 150)),
+                ("Puntos Totales", f"{stats.get('total_score', 0):,}", "Suma histórica", (255, 220, 100)),
             ]
 
             card_w, card_h = int(200 * scale), int(108 * scale)
@@ -996,7 +996,7 @@ class ScreenManager:
             pygame.draw.rect(surface, border_c, card_rect, border_w, border_radius=10)
 
             title_color = t["highlight"] if is_active else (240, 240, 245)
-            status = "✓ ACTIVO" if is_active else ""
+            status = "ACTIVO" if is_active else ""
             name_surf = self.font_medium.render(f"{theme['name']} {status}", True, title_color)
             surface.blit(name_surf, (card_x + int(12 * scale), card_y + int(6 * scale)))
 
@@ -1043,4 +1043,4 @@ class ScreenManager:
         rect = pygame.Rect(x, y, w, h)
         pygame.draw.rect(surface, (30, 85, 45), rect, border_radius=10)
         pygame.draw.rect(surface, (75, 210, 105), rect, 2, border_radius=10)
-        draw_text(surface, f"★ ¡Logro Desbloqueado!: {self.achievement_popup}", self.font_small, (255, 255, 255), self._cx(), y + 18)
+        draw_text(surface, f"¡Logro Desbloqueado!: {self.achievement_popup}", self.font_small, (255, 255, 255), self._cx(), y + 18)

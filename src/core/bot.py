@@ -203,7 +203,7 @@ class BackgroundAutoGame:
             fever_pulse = abs(math.sin(self.pulse_timer * 8))
             glow_col = (255, int(130 + 100 * fever_pulse), 20)
             pygame.draw.rect(surface, glow_col, board_rect.inflate(8, 8), 4, border_radius=6)
-            fever_txt = self.font_medium.render("🔥 FIEBRE x2 🔥", True, (255, 190, 40))
+            fever_txt = self.font_medium.render("FIEBRE x2", True, (255, 190, 40))
             surface.blit(fever_txt, (board_x + 180, 50))
 
         # Cells
