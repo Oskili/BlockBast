@@ -54,3 +54,6 @@ class Board:
             for r in range(BOARD_ROWS):
                 cells.add((c, r))
         return list(cells)
+
+    def is_empty(self):
+        return all(self.grid[r][c] is None for r in range(BOARD_ROWS) for c in range(BOARD_COLS))

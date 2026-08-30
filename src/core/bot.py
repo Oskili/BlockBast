@@ -104,7 +104,12 @@ class BackgroundAutoGame:
         self.reset_delay = 0.0
 
     def update(self, dt, current_theme="dark"):
-        self.theme_key = current_theme
+        if self.theme_key != current_theme:
+            self.theme_key = current_theme
+            t = get_theme(self.theme_key)
+            for p in self.round_pieces:
+                if p.piece_type in t["pieces"]:
+                    p.color = t["pieces"][p.piece_type]
         self.pulse_timer += dt
         self.particles.update(dt)
 
@@ -214,20 +219,6 @@ class BackgroundAutoGame:
 
         # Particles on board
         self.particles.draw(surface)
-
-        # Score HUD at top
-        score_label = self.font_medium.render("Puntaje", True, t["text"])
-        surface.blit(score_label, (board_x, 15))
-        score_val = self.font_large.render(str(self.scoring.score), True, t["highlight"])
-        surface.blit(score_val, (board_x, 42))
-
-        if self.scoring.combo > 1:
-            combo_text = self.font_medium.render(f"Combo x{self.scoring.combo}", True, (255, 150, 50))
-            surface.blit(combo_text, (board_x + 180, 25))
-
-        # Sidebar Header
-        sidebar_label = self.font_medium.render("Piezas", True, t["text"])
-        surface.blit(sidebar_label, (sidebar_x + sidebar_w // 2 - sidebar_label.get_width() // 2, max(60, board_y - 20)))
 
         # 3 Sidebar Piece Slots
         center_x = sidebar_x + sidebar_w // 2

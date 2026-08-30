@@ -1,7 +1,9 @@
 import json
 import os
+import tempfile
 
 DATA_FILE = "data.json"
+BACKUP_FILE = "data.json.bak"
 
 DEFAULT_STATS = {
     "total_lines_cleared": 0,
@@ -14,6 +16,7 @@ DEFAULT_STATS = {
 DEFAULT_DATA = {
     "highscores": {"classic": 0, "timed": 0, "zen": 0},
     "achievements": {},
+    "completed_challenges": [],
     "theme": "classic",
     "games_played": 0,
     "stats": DEFAULT_STATS.copy(),
@@ -26,18 +29,48 @@ class Storage:
         self.load()
 
     def load(self):
-        if os.path.exists(DATA_FILE):
-            try:
-                with open(DATA_FILE, "r") as f:
-                    self.data = json.load(f)
-            except (json.JSONDecodeError, IOError):
-                self.data = DEFAULT_DATA.copy()
-        else:
-            self.data = DEFAULT_DATA.copy()
+        # Try loading main data file, fallback to backup if corrupted
+        loaded = None
+        for path in (DATA_FILE, BACKUP_FILE):
+            if os.path.exists(path):
+                try:
+                    with open(path, "r", encoding="utf-8") as f:
+                        loaded = json.load(f)
+                        if isinstance(loaded, dict):
+                            break
+                except (json.JSONDecodeError, IOError):
+                    continue
+
+        self.data = loaded if isinstance(loaded, dict) else DEFAULT_DATA.copy()
+        # Merge default keys if missing
+        for k, v in DEFAULT_DATA.items():
+            if k not in self.data:
+                self.data[k] = v.copy() if isinstance(v, dict) else v
 
     def save(self):
-        with open(DATA_FILE, "w") as f:
-            json.dump(self.data, f, indent=2)
+        # Atomic write: write to temp file on same filesystem, flush & sync, then os.replace
+        dir_name = os.path.dirname(os.path.abspath(DATA_FILE))
+        try:
+            with tempfile.NamedTemporaryFile("w", dir=dir_name, delete=False, encoding="utf-8") as tf:
+                temp_name = tf.name
+                json.dump(self.data, tf, indent=2)
+                tf.flush()
+                os.fsync(tf.fileno())
+
+            # Update backup before replacing main
+            if os.path.exists(DATA_FILE):
+                try:
+                    os.replace(DATA_FILE, BACKUP_FILE)
+                except Exception:
+                    pass
+
+            os.replace(temp_name, DATA_FILE)
+        except Exception:
+            if "temp_name" in locals() and os.path.exists(temp_name):
+                try:
+                    os.remove(temp_name)
+                except Exception:
+                    pass
 
     def get_highscore(self, mode):
         return self.data.get("highscores", {}).get(mode, 0)
@@ -91,6 +124,17 @@ class Storage:
         stats = self.get_stats()
         if value > stats.get(key, 0):
             stats[key] = value
+            self.save()
+            return True
+        return False
+
+    def get_completed_challenges(self):
+        return self.data.get("completed_challenges", [])
+
+    def complete_challenge(self, level_id):
+        comp = self.data.setdefault("completed_challenges", [])
+        if level_id not in comp:
+            comp.append(level_id)
             self.save()
             return True
         return False

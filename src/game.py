@@ -88,35 +88,52 @@ class Game:
         self.rival_alive = True
         self.shake_time = 0.0
         self.shake_intensity = 0
+        self.cell_pop_animations = {}
 
         self._recalculate_layout()
 
     def _recalculate_layout(self):
+        # Calculate dynamic UI scale factor
+        self.ui_scale = max(0.85, min(self.width / 760.0, self.height / 645.0))
+        scale = self.ui_scale
+
+        # Dynamic fonts
+        self.font_large = pygame.font.SysFont("Segoe UI", max(22, int(28 * scale)), bold=True)
+        self.font_medium = pygame.font.SysFont("Segoe UI", max(16, int(19 * scale)), bold=True)
+        self.font_small = pygame.font.SysFont("Segoe UI", max(13, int(15 * scale)))
+
         # Calculate dynamic cell size & board offsets
-        sidebar_w = 200
-        margin_top = 80
-        margin_bottom = 80
+        sidebar_w = int(200 * scale)
+        margin_top = int(80 * scale)
+        margin_bottom = int(80 * scale)
         
-        avail_w = max(280, self.width - sidebar_w - 90)
+        avail_w = max(280, self.width - sidebar_w - int(80 * scale))
         avail_h = max(280, self.height - margin_top - margin_bottom)
         
-        self.cell_size = max(34, min(avail_w // BOARD_COLS, avail_h // BOARD_ROWS, 75))
+        self.cell_size = max(34, min(avail_w // BOARD_COLS, avail_h // BOARD_ROWS, int(75 * scale)))
         self.board_w = BOARD_COLS * self.cell_size
         self.board_h = BOARD_ROWS * self.cell_size
         
-        total_content_w = self.board_w + 40 + sidebar_w
-        self.board_x = max(20, (self.width - total_content_w) // 2)
-        self.board_y = max(60, (self.height - self.board_h - 20) // 2)
-        self.sidebar_x = self.board_x + self.board_w + 40
+        total_content_w = self.board_w + int(36 * scale) + sidebar_w
+        self.board_x = max(int(20 * scale), (self.width - total_content_w) // 2)
+        self.board_y = max(int(65 * scale), (self.height - self.board_h - int(20 * scale)) // 2)
+        self.sidebar_x = self.board_x + self.board_w + int(36 * scale)
         self.sidebar_w = sidebar_w
         
         # Bottom HUD buttons
-        btn_w = 160
-        btn_h = 42
-        btn_y = self.board_y + self.board_h + 16
+        btn_w = int(160 * scale)
+        btn_h = int(42 * scale)
+        btn_y = self.board_y + self.board_h + int(14 * scale)
         sound_status = "🔊 Sonido: ON [M]" if self.sound.enabled else "🔇 Sonido: OFF [M]"
         self.hud_pause_btn = Button(self.board_x, btn_y, btn_w, btn_h, "⏸ Pausa [ESC]", self.font_small, (45, 50, 65))
-        self.hud_sound_btn = Button(self.board_x + btn_w + 15, btn_y, btn_w + 15, btn_h, sound_status, self.font_small, (45, 50, 65))
+        self.hud_sound_btn = Button(self.board_x + btn_w + int(12 * scale), btn_y, btn_w + int(15 * scale), btn_h, sound_status, self.font_small, (45, 50, 65))
+
+        # Sidebar Reroll Button
+        reroll_w = int(140 * scale)
+        reroll_h = int(36 * scale)
+        reroll_x = self.sidebar_x + (self.sidebar_w - reroll_w) // 2
+        reroll_y = self.board_y + self.board_h - int(10 * scale)
+        self.hud_reroll_btn = Button(reroll_x, reroll_y, reroll_w, reroll_h, "🎲 Reroll [X]", self.font_small, (35, 75, 105))
 
     def _draw_bevel_block(self, surface, x, y, size, color, radius=4):
         if not color:
@@ -130,11 +147,23 @@ class Game:
         pygame.draw.line(surface, sh, (x + 2, y + size - 2), (x + size - 2, y + size - 2), 2)
         pygame.draw.line(surface, sh, (x + size - 2, y + 2), (x + size - 2, y + size - 2), 2)
 
+    def _do_reroll(self):
+        if self.rerolls_left > 0 and self.round_pieces:
+            self.rerolls_left -= 1
+            self.sound.play("rotate")
+            self._new_round()
+            self.particles.emit_text(self.sidebar_x + self.sidebar_w // 2, self.board_y + 110, "🎲 ¡PIEZAS NUEVAS!", (255, 230, 80), self.font_medium, rainbow=True)
+            self.hud_reroll_btn.text = "🎲 Reroll (0)"
+            self.hud_reroll_btn.bg_color = (40, 45, 55)
+
     def _new_round(self):
+        self.current_theme = self.storage.get_theme()
         t = get_theme(self.current_theme)
-        self.round_pieces = generate_round(t["pieces"], self.board, self.scoring.score, self.scoring.combo)
+        rng = self.versus_rng if (self.game_mode == "online_versus" and getattr(self, "versus_rng", None) is not None) else random
+        self.round_pieces = generate_round(t["pieces"], self.board, self.scoring.score, self.scoring.combo, rng=rng)
 
     def _start_game(self):
+        self.current_theme = self.storage.get_theme()
         self.board = Board()
         self.scoring.reset()
         self.round_pieces = []
@@ -143,8 +172,26 @@ class Game:
         self.preview_valid = False
         self.preview_cleared = []
         self.game_mode = self.screens.selected_mode
+        self.versus_rng = None
+        self.cell_pop_animations.clear()
+        self.rerolls_left = 1
+        self.hud_reroll_btn.text = "🎲 Reroll [X]"
+        self.hud_reroll_btn.bg_color = (35, 75, 105)
+        self.challenge_lines_cleared = 0
 
-        if self.game_mode == "multiplayer":
+        if self.game_mode == "challenge":
+            from src.core.challenges import CHALLENGES
+            cid = getattr(self.screens, "selected_challenge_id", 1)
+            self.current_challenge_id = cid
+            cdata = CHALLENGES.get(cid, CHALLENGES[1])
+            t = get_theme(self.current_theme)
+            palette = list(t["pieces"].values())
+            for pr, pc in cdata.get("preset_cells", []):
+                col = palette[(pr + pc) % len(palette)]
+                self.board.grid[pr][pc] = col
+            self.multiplayer = False
+            self._new_round()
+        elif self.game_mode == "multiplayer":
             self.multiplayer = True
             self.current_player = 1
             self.player1_alive = True
@@ -167,6 +214,8 @@ class Game:
             self.rival_score = 0
             self.rival_combo = 0
             self.rival_alive = True
+            if self.network.fair_play and self.network.game_seed is not None:
+                self.versus_rng = random.Random(self.network.game_seed)
             self._new_round()
             self.network.send_state(self.board.grid, self.scoring.score, self.scoring.combo, self.timer, is_alive=True)
         else:
@@ -283,6 +332,10 @@ class Game:
         self.sound.play("place")
         self.storage.increment_stat("total_pieces_placed", 1)
 
+        # Trigger elastic pop animations on newly placed cells
+        for gx, gy in placed_cells:
+            self.cell_pop_animations[(gx, gy)] = 0.16
+
         # Micro-thump screen shake and multi-color placement shockwaves
         self.shake_time = 0.04
         self.shake_intensity = 1
@@ -340,12 +393,44 @@ class Game:
                 self.timer += extra_time
                 self.particles.emit_text(impact_x, impact_y - 85, f"+{extra_time}s!", (80, 255, 120), self.font_large)
 
+            # All-Clear Board Wipe Celebration (+500 pts)
+            if self.board.is_empty():
+                self.sound.play("fever")
+                self.scoring.score += 500
+                self.storage.increment_stat("total_score", 500)
+                self.particles.emit_all_clear(self.board_x + self.board_w // 2, self.board_y + self.board_h // 2)
+                self.particles.emit_text(self.board_x + self.board_w // 2, self.board_y + self.board_h // 2, "🌟 ¡TABLERO LIMPIO! +500 🌟", (255, 235, 40), self.font_large, duration=2.0, rainbow=True)
+                self.shake_time = 0.4
+                self.shake_intensity = 8
+
+            # Challenge Mode Goal Checking
+            if self.game_mode == "challenge":
+                from src.core.challenges import CHALLENGES
+                cid = getattr(self, "current_challenge_id", 1)
+                cdata = CHALLENGES.get(cid, CHALLENGES[1])
+                self.challenge_lines_cleared += lines
+                goal_met = False
+                if cdata["target_type"] == "clear_lines" and self.challenge_lines_cleared >= cdata["target_value"]:
+                    goal_met = True
+                elif cdata["target_type"] == "combo" and self.scoring.combo >= cdata["target_value"]:
+                    goal_met = True
+                elif cdata["target_type"] == "score" and self.scoring.score >= cdata["target_value"]:
+                    goal_met = True
+                elif cdata["target_type"] == "all_clear" and self.board.is_empty():
+                    goal_met = True
+
+                if goal_met:
+                    self.storage.complete_challenge(cid)
+                    self.sound.play("fever")
+                    self.particles.emit_all_clear(self.board_x + self.board_w // 2, self.board_y + self.board_h // 2)
+                    self.particles.emit_text(self.board_x + self.board_w // 2, self.board_y + self.board_h // 2, "🎉 ¡DESAFÍO COMPLETADO! 🎉", (80, 255, 120), self.font_large, duration=2.5, rainbow=True)
+
             # Punchy dynamic screen shake on multi-line or combos
             self.shake_time = min(0.35, 0.14 + lines * 0.05 + self.scoring.combo * 0.02)
             self.shake_intensity = min(9, 2 + lines * 2 + self.scoring.combo)
 
             if self.storage.unlock_achievement("first_line"):
-                self.screens.show_achievement("Primera Linea")
+                self.screens.show_achievement("Primera Línea")
             self._check_achievements()
             self.sound.play_combo(self.scoring.combo)
         else:
@@ -535,10 +620,14 @@ class Game:
                     self.network.close()
                     running = False
                     break
-                elif result in ("start_game", "restart"):
+                elif result in ("start_game", "restart", "start_challenge"):
                     self._start_game()
                 elif result == "host_game":
                     self.network.start_host()
+                elif result == "toggle_fair_play":
+                    self.network.toggle_fair_play()
+                elif result == "start_discovery":
+                    self.network.start_discovery()
                 elif result == "start_multi_game":
                     self.network.start_game_signal()
                     self.screens.selected_mode = "online_versus"
@@ -549,6 +638,10 @@ class Game:
                     self.network.close()
                 elif result == "theme_changed":
                     self.current_theme = self.screens.selected_theme
+                    t = get_theme(self.current_theme)
+                    for p in self.round_pieces:
+                        if p.piece_type in t["pieces"]:
+                            p.color = t["pieces"][p.piece_type]
                 elif result == "paused":
                     self.screens.game_data = {"board": self.board, "score": self.scoring.score}
 
@@ -563,6 +656,8 @@ class Game:
                             if idx is not None and idx < len(self.round_pieces):
                                 self.round_pieces[idx].rotate()
                                 self.sound.play("rotate")
+                    elif event.type == pygame.KEYDOWN and event.key == pygame.K_x:
+                        self._do_reroll()
 
                     elif event.type == pygame.MOUSEBUTTONDOWN:
                         if event.button == 1:
@@ -575,6 +670,9 @@ class Game:
                                 enabled = self.sound.toggle()
                                 self.hud_sound_btn.text = "🔊 Sonido: ON [M]" if enabled else "🔇 Sonido: OFF [M]"
                                 self.sound.play("click")
+                                continue
+                            elif self.hud_reroll_btn.clicked(mx, my):
+                                self._do_reroll()
                                 continue
 
                             idx = self._find_nearest_piece(mx, my)
@@ -615,6 +713,15 @@ class Game:
             self.screens.update(dt)
 
             if self.screens.state == "playing":
+                # Decay cell pop animations
+                to_del = []
+                for k in list(self.cell_pop_animations.keys()):
+                    self.cell_pop_animations[k] -= dt
+                    if self.cell_pop_animations[k] <= 0:
+                        to_del.append(k)
+                for k in to_del:
+                    del self.cell_pop_animations[k]
+
                 self._update_timer(dt)
                 self.pulse_timer += dt
                 self.playtime_accumulator += dt
@@ -648,7 +755,9 @@ class Game:
         elif self.screens.state in ("multi_host", "multi_join"):
             lobby_data = {
                 "connected_players": self.network.get_connected_players(),
-                "is_connected": self.network.is_connected
+                "is_connected": self.network.is_connected,
+                "fair_play": self.network.fair_play,
+                "lan_rooms": self.network.get_active_lan_rooms() if self.screens.state == "multi_join" else [],
             }
             self.screens.draw(self.screen, lobby_data)
         elif self.screens.state in ("pause", "game_over"):
@@ -687,11 +796,20 @@ class Game:
                 y = by + r * self.cell_size
                 cell_val = self.board.grid[r][c]
                 if cell_val:
-                    self._draw_bevel_block(self.screen, x, y, self.cell_size - 1, cell_val, radius=4)
+                    pop_time = self.cell_pop_animations.get((c, r), 0.0)
+                    if pop_time > 0:
+                        p_norm = 1.0 - (pop_time / 0.16)
+                        scale_mult = 1.0 + 0.25 * math.sin(p_norm * math.pi)
+                        draw_size = int((self.cell_size - 1) * scale_mult)
+                        draw_x = x - (draw_size - (self.cell_size - 1)) // 2
+                        draw_y = y - (draw_size - (self.cell_size - 1)) // 2
+                        self._draw_bevel_block(self.screen, draw_x, draw_y, draw_size, cell_val, radius=4)
+                    else:
+                        self._draw_bevel_block(self.screen, x, y, self.cell_size - 1, cell_val, radius=4)
                 else:
                     pygame.draw.rect(self.screen, t["empty_cell"], (x, y, self.cell_size - 1, self.cell_size - 1), border_radius=3)
 
-        # Ghost clear preview
+        # Ghost clear preview with pulsing glow
         if self.preview_valid and self.preview_cleared:
             pulse = int(130 + 75 * math.sin(self.pulse_timer * 12))
             for cx_c, cy_c in self.preview_cleared:
@@ -734,37 +852,87 @@ class Game:
             for cx, cy in rp.piece.cells:
                 self._draw_bevel_block(self.screen, int(rx + cx * psize), int(ry + cy * psize), psize, rp.piece.color, radius=3)
 
-        score_label = self.font_medium.render("Puntaje", True, t["text"])
-        self.screen.blit(score_label, (self.board_x, 15))
+        # Score & Status HUD Pills at top
+        scale = getattr(self, "ui_scale", 1.0)
+        hud_y = max(8, int(12 * scale))
+        score_pill = pygame.Rect(self.board_x, hud_y, int(150 * scale), int(48 * scale))
+        pygame.draw.rect(self.screen, (22, 25, 36), score_pill, border_radius=10)
+        pygame.draw.rect(self.screen, (55, 60, 80), score_pill, 1, border_radius=10)
+
+        score_lbl = self.font_small.render("PUNTAJE", True, (160, 170, 190))
+        self.screen.blit(score_lbl, (score_pill.x + int(10 * scale), score_pill.y + int(4 * scale)))
         score_val = self.font_large.render(str(self.scoring.score), True, t["highlight"])
-        self.screen.blit(score_val, (self.board_x, 42))
+        self.screen.blit(score_val, (score_pill.x + int(10 * scale), score_pill.y + int(18 * scale)))
 
         if self.scoring.combo > 1:
-            combo_text = self.font_medium.render(f"Combo x{self.scoring.combo}", True, (255, 150, 50))
-            self.screen.blit(combo_text, (self.board_x + 180, 25))
+            combo_pill = pygame.Rect(self.board_x + int(160 * scale), hud_y, int(130 * scale), int(48 * scale))
+            pygame.draw.rect(self.screen, (40, 30, 20), combo_pill, border_radius=10)
+            pygame.draw.rect(self.screen, (255, 140, 40), combo_pill, 1, border_radius=10)
+            c_lbl = self.font_small.render("RACHA", True, (255, 180, 80))
+            self.screen.blit(c_lbl, (combo_pill.x + int(10 * scale), combo_pill.y + int(4 * scale)))
+            c_val = self.font_large.render(f"x{self.scoring.combo}", True, (255, 150, 40))
+            self.screen.blit(c_val, (combo_pill.x + int(10 * scale), combo_pill.y + int(18 * scale)))
 
         if self.game_mode in ("timed", "online_versus"):
-            label = "⏱ " if self.game_mode == "timed" else "⚔ VS "
-            timer_text = self.font_large.render(f"{label}{int(self.timer)}s", True, (255, 100, 100))
-            self.screen.blit(timer_text, (self.board_x + 320, 15))
+            label = "⏱ TIEMPO" if self.game_mode == "timed" else "⚔ VERSUS"
+            t_pill = pygame.Rect(self.board_x + self.board_w - int(130 * scale), hud_y, int(130 * scale), int(48 * scale))
+            pygame.draw.rect(self.screen, (38, 22, 28), t_pill, border_radius=10)
+            pygame.draw.rect(self.screen, (230, 80, 80), t_pill, 1, border_radius=10)
+            t_lbl = self.font_small.render(label, True, (240, 150, 150))
+            self.screen.blit(t_lbl, (t_pill.x + int(10 * scale), t_pill.y + int(4 * scale)))
+            t_val = self.font_large.render(f"{int(self.timer)}s", True, (255, 90, 90))
+            self.screen.blit(t_val, (t_pill.x + int(10 * scale), t_pill.y + int(18 * scale)))
+        elif self.game_mode == "challenge":
+            from src.core.challenges import CHALLENGES
+            cid = getattr(self, "current_challenge_id", 1)
+            cdata = CHALLENGES.get(cid, CHALLENGES[1])
+            c_pill = pygame.Rect(self.board_x + self.board_w - int(160 * scale), hud_y, int(160 * scale), int(48 * scale))
+            pygame.draw.rect(self.screen, (20, 32, 45), c_pill, border_radius=10)
+            pygame.draw.rect(self.screen, (70, 170, 255), c_pill, 1, border_radius=10)
+            c_lbl = self.font_small.render("OBJETIVO", True, (160, 210, 255))
+            self.screen.blit(c_lbl, (c_pill.x + int(10 * scale), c_pill.y + int(4 * scale)))
+            if cdata["target_type"] == "clear_lines":
+                progress_txt = f"{self.challenge_lines_cleared}/{cdata['target_value']} líneas"
+            elif cdata["target_type"] == "combo":
+                progress_txt = f"Combo x{cdata['target_value']}"
+            elif cdata["target_type"] == "score":
+                progress_txt = f"{self.scoring.score}/{cdata['target_value']} pts"
+            else:
+                progress_txt = "Vaciar tablero"
+            c_val = self.font_small.render(progress_txt, True, (255, 255, 255))
+            self.screen.blit(c_val, (c_pill.x + int(10 * scale), c_pill.y + int(24 * scale)))
         elif self.game_mode == "multiplayer":
-            player_text = self.font_medium.render(f"Jugador {self.current_player}", True, t["highlight"])
-            self.screen.blit(player_text, (self.board_x + 200, 15))
-            timer_text = self.font_large.render(f"{int(self.multi_timer)}s", True, (255, 100, 100))
-            self.screen.blit(timer_text, (self.board_x + 380, 15))
+            p_pill = pygame.Rect(self.board_x + int(160 * scale), hud_y, int(140 * scale), int(48 * scale))
+            pygame.draw.rect(self.screen, (24, 30, 45), p_pill, border_radius=10)
+            pygame.draw.rect(self.screen, t["highlight"], p_pill, 1, border_radius=10)
+            p_lbl = self.font_small.render("TURNO", True, (160, 190, 220))
+            self.screen.blit(p_lbl, (p_pill.x + int(10 * scale), p_pill.y + int(4 * scale)))
+            p_val = self.font_medium.render(f"Jugador {self.current_player}", True, (255, 255, 255))
+            self.screen.blit(p_val, (p_pill.x + int(10 * scale), p_pill.y + int(20 * scale)))
+
+            t_pill = pygame.Rect(self.board_x + self.board_w - int(100 * scale), hud_y, int(100 * scale), int(48 * scale))
+            pygame.draw.rect(self.screen, (38, 22, 28), t_pill, border_radius=10)
+            pygame.draw.rect(self.screen, (230, 80, 80), t_pill, 1, border_radius=10)
+            t_lbl = self.font_small.render("TIEMPO", True, (240, 150, 150))
+            self.screen.blit(t_lbl, (t_pill.x + int(10 * scale), t_pill.y + int(4 * scale)))
+            t_val = self.font_large.render(f"{int(self.multi_timer)}s", True, (255, 90, 90))
+            self.screen.blit(t_val, (t_pill.x + int(10 * scale), t_pill.y + int(18 * scale)))
 
         # Bottom HUD buttons
         p_hover = self.hud_pause_btn.update(mx, my)
         s_hover = self.hud_sound_btn.update(mx, my)
+        r_hover = self.hud_reroll_btn.update(mx, my) if self.game_mode != "online_versus" else False
         self.hud_pause_btn.draw(self.screen)
         self.hud_sound_btn.draw(self.screen)
+        if self.game_mode != "online_versus":
+            self.hud_reroll_btn.draw(self.screen)
 
         # Interactive cursor management
         piece_hover = bool(self.round_pieces)
         try:
             if self.dragging:
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_SIZEALL)
-            elif p_hover or s_hover or piece_hover:
+            elif p_hover or s_hover or r_hover or piece_hover:
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
             else:
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)

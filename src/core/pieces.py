@@ -39,21 +39,21 @@ def get_difficulty_weights(board=None, score=0, combo=0):
     return PIECE_WEIGHTS_CALM
 
 
-def generate_piece(piece_colors=None, weights=None):
+def generate_piece(piece_colors=None, weights=None, rng=random):
     types = list(SHAPES.keys())
     w_dict = weights or PIECE_WEIGHTS_CALM
     w_list = [w_dict.get(t, 1) for t in types]
-    piece_type = random.choices(types, weights=w_list, k=1)[0]
+    piece_type = rng.choices(types, weights=w_list, k=1)[0]
     color = (piece_colors.get(piece_type) if piece_colors else None) or PIECE_COLORS.get(piece_type, (200, 200, 200))
     piece = Piece(piece_type, color)
-    piece.rotation_index = random.randrange(len(piece.rotations))
+    piece.rotation_index = rng.randrange(len(piece.rotations))
     return piece
 
 
-def generate_round(piece_colors=None, board=None, score=0, combo=0):
+def generate_round(piece_colors=None, board=None, score=0, combo=0, rng=random):
     weights = get_difficulty_weights(board, score, combo)
     for _ in range(8):
-        round_pieces = [generate_piece(piece_colors, weights) for _ in range(3)]
+        round_pieces = [generate_piece(piece_colors, weights, rng=rng) for _ in range(3)]
         if board is None or _round_can_fit(round_pieces, board):
             return round_pieces
     # ponytail: fallback if board is full or heavily constrained

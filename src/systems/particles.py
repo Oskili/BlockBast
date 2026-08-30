@@ -290,6 +290,15 @@ class ParticleSystem:
             self.particles.append(Particle(x, y, random.choice(NEON_PALETTE), speed_mult=1.5, gravity=0.15))
         self.rings.append(ShockwaveRing(x, y, max_radius=80 + combo_level * 15, color=random.choice(NEON_PALETTE), duration=0.38, line_width=5))
 
+    def emit_all_clear(self, cx, cy):
+        """Massive screen-wide celebration on board wipe."""
+        for _ in range(80):
+            self.confetti.append(ConfettiParticle(cx + random.randint(-150, 150), cy + random.randint(-100, 100)))
+        for _ in range(50):
+            self.particles.append(Particle(cx, cy, random.choice(NEON_PALETTE), speed_mult=2.0))
+        for r in [60, 120, 180, 240]:
+            self.rings.append(ShockwaveRing(cx, cy, max_radius=r, color=random.choice(NEON_PALETTE), duration=0.5, line_width=6))
+
     def emit_line(self, board_offset_x, board_offset_y, cell_size, cells, color):
         """Backwards compatible alias for emit_line_clear."""
         self.emit_line_clear(board_offset_x, board_offset_y, cell_size, cells, lines_count=1, combo=1)

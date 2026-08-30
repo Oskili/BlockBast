@@ -1,6 +1,6 @@
 {
   "highscores": {
-    "classic": 5000,
+    "classic": 9999,
     "timed": 5000,
     "zen": 0
   },
@@ -12,13 +12,16 @@
     "games10": true,
     "zen100": true
   },
-  "theme": "cyberpunk",
-  "games_played": 22,
+  "theme": "inferno",
+  "games_played": 25,
   "stats": {
-    "total_lines_cleared": 193,
-    "total_pieces_placed": 562,
+    "total_lines_cleared": 212,
+    "total_pieces_placed": 645,
     "max_combo": 8,
-    "total_playtime_seconds": 2025,
-    "total_score": 25720
-  }
+    "total_playtime_seconds": 2263,
+    "total_score": 29810
+  },
+  "completed_challenges": [
+    1
+  ]
 }

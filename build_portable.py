@@ -5,11 +5,13 @@ import zipfile
 import urllib.request
 import subprocess
 
+from src.config import GAME_VERSION
+
 PYTHON_EMBED_URL = "https://www.python.org/ftp/python/3.12.8/python-3.12.8-embed-amd64.zip"
 GET_PIP_URL = "https://bootstrap.pypa.io/get-pip.py"
 DIST_DIR = os.path.join(os.getcwd(), "dist")
 PORTABLE_DIR = os.path.join(DIST_DIR, "BlockBlast_Portable")
-ZIP_OUTPUT = os.path.join(DIST_DIR, "BlockBlast_v1.0.0_Portable.zip")
+ZIP_OUTPUT = os.path.join(DIST_DIR, f"BlockBlast_v{GAME_VERSION}_Portable.zip")
 
 
 def log(msg):
