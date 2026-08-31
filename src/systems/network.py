@@ -70,21 +70,23 @@ class NetworkManager:
             self.udp_beacon_sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
             self.udp_beacon_sock.settimeout(0.5)
             my_ip = get_local_ip()
-            while self.running and self.is_host and not self.is_game_started:
-                beacon_data = {
-                    "magic": DISCOVERY_MAGIC,
-                    "name": self.players.get("p1", "Sala Block Blast"),
-                    "ip": my_ip,
-                    "port": port,
-                    "players": len(self.players),
-                    "fair_play": self.fair_play,
-                }
-                raw = json.dumps(beacon_data).encode("utf-8")
-                try:
-                    self.udp_beacon_sock.sendto(raw, ("<broadcast>", DISCOVERY_PORT))
-                except Exception:
-                    pass
-                time.sleep(1.2)
+            while self.running and self.is_host:
+                if not self.is_game_started:
+                    beacon_data = {
+                        "magic": DISCOVERY_MAGIC,
+                        "name": self.players.get("p1", "Sala Block Blast"),
+                        "ip": my_ip,
+                        "port": port,
+                        "players": len(self.players),
+                        "fair_play": self.fair_play,
+                    }
+                    raw = json.dumps(beacon_data).encode("utf-8")
+                    for target_ip in ("255.255.255.255", "127.0.0.1", "<broadcast>"):
+                        try:
+                            self.udp_beacon_sock.sendto(raw, (target_ip, DISCOVERY_PORT))
+                        except Exception:
+                            pass
+                time.sleep(1.0)
         except Exception:
             pass
         finally:
@@ -303,6 +305,13 @@ class NetworkManager:
                 self.is_game_started = True
                 self.fair_play = msg.get('fair_play', True)
                 self.game_seed = msg.get('seed')
+        elif m_type == 'return_to_lobby':
+            with self._lock:
+                self.is_game_started = False
+                self.game_seed = None
+                self.rivals.clear()
+                self.players = msg.get('players', self.players)
+                self.fair_play = msg.get('fair_play', self.fair_play)
         elif m_type == 'broadcast_states':
             sender = msg.get('sender_id')
             state = msg.get('state')
@@ -315,6 +324,20 @@ class NetworkManager:
         if self.is_host:
             self._broadcast({'type': 'lobby_update', 'players': self.players, 'fair_play': self.fair_play})
         return self.fair_play
+
+    def reset_match_state(self):
+        with self._lock:
+            self.is_game_started = False
+            self.game_seed = None
+            self.rivals.clear()
+
+    def return_to_lobby(self):
+        self.reset_match_state()
+        if self.is_host:
+            self._broadcast({'type': 'return_to_lobby', 'players': self.players, 'fair_play': self.fair_play})
+        else:
+            if self.client_sock and self.is_connected:
+                self._send_to_conn(self.client_sock, {'type': 'client_ready_lobby'})
 
     def start_game_signal(self):
         with self._lock:

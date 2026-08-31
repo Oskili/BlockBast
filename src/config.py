@@ -1,4 +1,4 @@
-GAME_VERSION = "1.4.1"
+GAME_VERSION = "1.4.2"
 GITHUB_REPO = "Oskili/BlockBast"
 
 FPS = 60

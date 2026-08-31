@@ -25,6 +25,7 @@ class ScreenManager:
         self.host_ip = get_local_ip()
         self.input_ip = "127.0.0.1"
         self.network_status_text = ""
+        self.is_connected = False
         self.lan_room_rects = {}
         self.auto_game = BackgroundAutoGame()
         
@@ -281,6 +282,10 @@ class ScreenManager:
 
     def _handle_click(self, mx, my):
         btns = self.buttons.get(self.state, [])
+        if self.state == "multi_join" and self.is_connected:
+            if len(btns) > 1 and btns[1].clicked(mx, my):
+                return self._on_button(self.state, btns[1].text)
+            return None
         for btn in btns:
             if btn.clicked(mx, my):
                 return self._on_button(self.state, btn.text)
@@ -351,7 +356,7 @@ class ScreenManager:
         elif state == "multi_join":
             if "conectar" in norm:
                 return "join_game"
-            elif "volver" in norm or "cancelar" in norm:
+            elif "volver" in norm or "cancelar" in norm or "salir" in norm:
                 self.state = "multi_menu"
                 return "cancel_network"
         elif state == "pause":
@@ -361,16 +366,19 @@ class ScreenManager:
             elif "menu" in norm:
                 self.state = "menu"
         elif state == "game_over":
-            if "jugar" in norm or "nuevo" in norm or "reiniciar" in norm:
+            if "sala" in norm or "jugar" in norm or "nuevo" in norm or "reiniciar" in norm:
                 if self.selected_mode == "online_versus":
-                    self.state = "multi_menu"
+                    return "return_to_lobby"
                 elif self.selected_mode == "challenge":
                     self.state = "playing"
                     return "start_challenge"
                 else:
                     self.state = "playing"
                     return "restart"
-            elif "menu" in norm:
+            elif "menu" in norm or "salir" in norm:
+                if self.selected_mode == "online_versus":
+                    self.state = "menu"
+                    return "cancel_network"
                 self.state = "menu"
         elif state in ("achievements", "theme_select"):
             if "volver" in norm:
@@ -690,47 +698,56 @@ class ScreenManager:
         lan_rooms = (game_data or {}).get("lan_rooms", [])
 
         if is_connected:
+            self.is_connected = True
             card_rect = pygame.Rect(cx - 180, 100, 360, 240)
             pygame.draw.rect(surface, (20, 24, 35), card_rect, border_radius=12)
             pygame.draw.rect(surface, (50, 200, 120), card_rect, 2, border_radius=12)
 
             draw_text(surface, "¡CONECTADO A LA SALA!", self.font_medium, (50, 255, 120), cx, 125)
-            draw_text(surface, f"Jugadores en la partida: {len(players)}", self.font_small, (220, 220, 240), cx, 160)
+            draw_text(surface, f"Jugadores en la sala: {len(players)}/4", self.font_small, (220, 220, 240), cx, 160)
 
             for i, (pid, pname) in enumerate(players[:4]):
                 py = 190 + i * 26
-                draw_text(surface, f"{pname}", self.font_small, (200, 210, 230), cx, py)
+                p_tag = " (Anfitrión)" if pid == "p1" else ""
+                draw_text(surface, f"{pname}{p_tag}", self.font_small, (200, 210, 230), cx, py)
 
             pulse = int(180 + 75 * math.sin(pygame.time.get_ticks() * 0.006))
             draw_text(surface, "Esperando que el anfitrión inicie...", self.font_medium, (255, pulse, 80), cx, 305)
 
-            self.buttons["multi_join"][1].draw(surface)
+            if len(self.buttons["multi_join"]) > 1:
+                disconnect_btn = self.buttons["multi_join"][1]
+                disconnect_btn.text = "Salir de la Sala"
+                disconnect_btn.draw(surface)
         else:
+            self.is_connected = False
+            if len(self.buttons["multi_join"]) > 1:
+                self.buttons["multi_join"][1].text = "Volver"
+
             # LAN Discovered Rooms
             self.lan_room_rects.clear()
             draw_text(surface, "SALAS ENCONTRADAS EN TU RED (LAN)", self.font_small, (120, 220, 255), cx, 65)
 
             if lan_rooms:
-                for idx, room in enumerate(lan_rooms[:2]):
-                    ry = 85 + idx * 56
-                    r_rect = pygame.Rect(cx - 160, ry, 320, 48)
+                for idx, room in enumerate(lan_rooms[:3]):
+                    ry = 85 + idx * 52
+                    r_rect = pygame.Rect(cx - 160, ry, 320, 46)
                     self.lan_room_rects[room["ip"]] = r_rect
                     pygame.draw.rect(surface, (25, 45, 65), r_rect, border_radius=8)
                     pygame.draw.rect(surface, (0, 220, 255), r_rect, 1, border_radius=8)
 
                     r_title = self.font_small.render(f"{room['name']} ({room['players']}/4)", True, (255, 255, 255))
-                    surface.blit(r_title, (cx - 145, ry + 6))
+                    surface.blit(r_title, (cx - 145, ry + 5))
                     fair_tag = "Justa" if room.get("fair_play", True) else "Azar"
                     r_sub = self.font_small.render(f"IP: {room['ip']}  •  {fair_tag}", True, (150, 210, 235))
-                    surface.blit(r_sub, (cx - 145, ry + 26))
+                    surface.blit(r_sub, (cx - 145, ry + 24))
 
                     join_badge = self.font_small.render("ENTRAR", True, (0, 255, 180))
-                    surface.blit(join_badge, (cx + 70, ry + 14))
+                    surface.blit(join_badge, (cx + 80, ry + 13))
             else:
                 pulse = int(160 + 80 * math.sin(pygame.time.get_ticks() * 0.006))
-                no_rooms_rect = pygame.Rect(cx - 160, 85, 320, 50)
+                no_rooms_rect = pygame.Rect(cx - 160, 85, 320, 46)
                 pygame.draw.rect(surface, (20, 24, 35), no_rooms_rect, border_radius=8)
-                draw_text(surface, "Buscando salas en tu red local...", self.font_small, (100, pulse, 255), cx, 100)
+                draw_text(surface, "Buscando salas en tu red local...", self.font_small, (100, pulse, 255), cx, 98)
 
             # Manual IP Box
             draw_text(surface, "O INGRESA UNA IP DIRECTA (INTERNET / HAMACHI)", self.font_small, (160, 170, 195), cx, 215)
@@ -790,7 +807,7 @@ class ScreenManager:
         mode = (game_data or {}).get("mode", "classic")
 
         if mode == "online_versus":
-            modal_w = int(420 * scale)
+            modal_w = int(430 * scale)
             modal_h = int(500 * scale)
             modal_rect = pygame.Rect(cx - modal_w // 2, max(int(25 * scale), cy - modal_h // 2), modal_w, modal_h)
             pygame.draw.rect(surface, (22, 24, 36), modal_rect, border_radius=16)
@@ -803,9 +820,9 @@ class ScreenManager:
             rank_colors = [(255, 215, 0), (200, 210, 225), (205, 127, 50), (180, 180, 190), (180, 180, 190)]
 
             for idx, (pname, pscore, is_me) in enumerate(all_scores[:4]):
-                ry = modal_rect.y + int(68 * scale) + idx * int(64 * scale)
-                row_w = int(370 * scale)
-                row_h = int(54 * scale)
+                ry = modal_rect.y + int(68 * scale) + idx * int(60 * scale)
+                row_w = int(380 * scale)
+                row_h = int(52 * scale)
                 row_rect = pygame.Rect(cx - row_w // 2, ry, row_w, row_h)
                 row_bg = (40, 55, 75) if is_me else (28, 30, 42)
                 border_c = t["highlight"] if is_me else (55, 60, 75)
@@ -816,11 +833,21 @@ class ScreenManager:
                 medal = medals[idx] if idx < len(medals) else f"{idx+1}º"
                 m_col = rank_colors[idx] if idx < len(rank_colors) else (200, 200, 200)
 
-                draw_text(surface, medal, self.font_medium, m_col, cx - int(140 * scale), ry + int(14 * scale))
+                # Medal on left
+                draw_text(surface, medal, self.font_medium, m_col, row_rect.x + int(26 * scale), ry + int(14 * scale))
+                
+                # Name left-aligned with safe space
                 me_tag = " (Tú)" if is_me else ""
-                draw_text(surface, f"{pname}{me_tag}", self.font_medium, (255, 255, 255) if is_me else (210, 215, 230), cx - int(20 * scale), ry + int(14 * scale))
-                draw_text(surface, f"{pscore} pts", self.font_large, t["highlight"] if idx == 0 else (240, 240, 250), cx + int(120 * scale), ry + int(10 * scale))
+                name_surf = self.font_medium.render(f"{pname}{me_tag}", True, (255, 255, 255) if is_me else (210, 215, 230))
+                surface.blit(name_surf, (row_rect.x + int(56 * scale), ry + (row_h - name_surf.get_height()) // 2))
 
+                # Score right-aligned cleanly
+                score_surf = self.font_large.render(f"{pscore} pts", True, t["highlight"] if idx == 0 else (240, 240, 250))
+                surface.blit(score_surf, (row_rect.right - int(16 * scale) - score_surf.get_width(), ry + (row_h - score_surf.get_height()) // 2))
+
+            if len(self.buttons["game_over"]) >= 2:
+                self.buttons["game_over"][0].text = "Volver a la Sala"
+                self.buttons["game_over"][1].text = "Salir de la Sala"
             for btn in self.buttons["game_over"]:
                 btn.draw(surface)
         else:
@@ -867,6 +894,9 @@ class ScreenManager:
                         draw_text(surface, f"{score}", self.font_large, t["highlight"], cx, modal_rect.y + int(110 * scale))
                         draw_text(surface, f"Récord Actual: {hs}", self.font_small, (180, 180, 180), cx, modal_rect.y + int(168 * scale))
 
+            if len(self.buttons["game_over"]) >= 2:
+                self.buttons["game_over"][0].text = "Jugar de Nuevo"
+                self.buttons["game_over"][1].text = "Menú Principal"
             for btn in self.buttons["game_over"]:
                 btn.draw(surface)
 

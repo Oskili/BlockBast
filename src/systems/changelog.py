@@ -4,6 +4,18 @@ In-game version history and structured release notes.
 
 CHANGELOG = [
     {
+        "version": "1.4.2",
+        "date": "Agosto 2026",
+        "title": "Sincronización Multijugador y Detección de Salas",
+        "changes": [
+            ("[MEJORA]", "Permanencia en la sala tras finalizar partida para revanchas inmediatas.", (80, 220, 120)),
+            ("[ARREGLO]", "Sincronización simultánea de inicio de partida para anfitrión e invitados.", (80, 220, 120)),
+            ("[ARREGLO]", "Búsqueda automática de salas en red local (LAN) y misma PC.", (80, 220, 120)),
+            ("[MEJORA]", "Corrección de superposición de texto en la tabla de resultados versus.", (255, 200, 50)),
+            ("[MEJORA]", "Flujo limpio de desconexión y retorno a la sala con un clic.", (255, 200, 50)),
+        ],
+    },
+    {
         "version": "1.4.1",
         "date": "Agosto 2026",
         "title": "Parche de Estabilidad y Limpieza Visual",

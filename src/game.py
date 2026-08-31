@@ -650,6 +650,13 @@ class Game:
                     continue
                 elif result == "join_game":
                     self.network.connect(self.screens.input_ip.strip())
+                elif result == "return_to_lobby":
+                    if self.network.is_host:
+                        self.network.return_to_lobby()
+                        self.screens.state = "multi_host"
+                    else:
+                        self.network.return_to_lobby()
+                        self.screens.state = "multi_join"
                 elif result == "cancel_network":
                     self.network.close()
                 elif result == "theme_changed":
@@ -718,7 +725,7 @@ class Game:
                             self._update_preview(mx, my)
 
             # Network lobby polling
-            if self.screens.state in ("multi_host", "multi_join"):
+            if self.screens.state in ("multi_host", "multi_join") or (self.screens.state == "game_over" and self.game_mode == "online_versus"):
                 if self.network.is_game_started:
                     self.screens.selected_mode = "online_versus"
                     self._start_game()
