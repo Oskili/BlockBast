@@ -67,7 +67,15 @@ def build():
     subprocess.run([python_exe, get_pip_file, "--no-warn-script-location"], check=True)
 
     log("Instalando Pygame en el paquete...")
-    subprocess.run([python_exe, "-m", "pip", "install", "pygame-ce", "--no-warn-script-location"], check=True)
+    subprocess.run([python_exe, "-m", "pip", "install", "pygame-ce", "--no-warn-script-location", "--no-cache-dir"], check=True)
+
+    # Clean pip and temporary cache from runtime to minimize zip size
+    pip_dir = os.path.join(runtime_dir, "Lib", "site-packages", "pip")
+    if os.path.exists(pip_dir):
+        shutil.rmtree(pip_dir, ignore_errors=True)
+    scripts_dir = os.path.join(runtime_dir, "Scripts")
+    if os.path.exists(scripts_dir):
+        shutil.rmtree(scripts_dir, ignore_errors=True)
 
     # 6. Copy Game Code
     log("Copiando codigo del juego...")
@@ -89,12 +97,12 @@ def build():
     with open(os.path.join(PORTABLE_DIR, "Jugar.bat"), "w", encoding="utf-8") as f:
         f.write(bat_content)
 
-    # 8. Create ZIP archive
+    # 8. Create ZIP archive with maximum compression
     log("Comprimiendo en archivo ZIP final para compartir...")
     if os.path.exists(ZIP_OUTPUT):
         os.remove(ZIP_OUTPUT)
 
-    with zipfile.ZipFile(ZIP_OUTPUT, 'w', zipfile.ZIP_DEFLATED) as zipf:
+    with zipfile.ZipFile(ZIP_OUTPUT, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as zipf:
         for root, dirs, files in os.walk(PORTABLE_DIR):
             for file in files:
                 abs_path = os.path.join(root, file)
