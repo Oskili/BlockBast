@@ -88,8 +88,10 @@ class AutoUpdater:
                 is_frozen = getattr(sys, 'frozen', False)
                 exe_path = sys.executable if is_frozen else None
 
+                # Game root directory (independent of working directory)
+                game_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")) if not is_frozen else os.path.dirname(exe_path)
                 target_filename = "BlockBlast_update.exe" if (is_frozen and self.download_url.endswith(".exe")) else "BlockBlast_update.zip"
-                target_path = os.path.join(os.path.dirname(exe_path) if is_frozen else os.getcwd(), target_filename)
+                target_path = os.path.join(game_dir, target_filename)
 
                 # Stream download with progress tracking
                 req = urllib.request.Request(self.download_url, headers={"User-Agent": "BlockBlast-Updater"})
@@ -111,9 +113,10 @@ class AutoUpdater:
                 self.status_message = "Instalando y reiniciando..."
 
                 if is_frozen and target_filename.endswith(".exe"):
-                    # PowerShell script to wait for this process to exit, replace the exe, and launch the new one
+                    current_pid = os.getpid()
                     cmd = (
-                        f'Start-Sleep -Milliseconds 700; '
+                        f'Start-Sleep -Milliseconds 600; '
+                        f'Wait-Process -Id {current_pid} -Timeout 5 -ErrorAction SilentlyContinue; '
                         f'Move-Item -Force "{target_path}" "{exe_path}"; '
                         f'Start-Process "{exe_path}"'
                     )
@@ -122,21 +125,28 @@ class AutoUpdater:
                         on_complete()
                     sys.exit(0)
                 else:
-                    # Portable / Zip mode: auto-extract over game folder and restart
-                    game_dir = os.path.abspath(os.getcwd())
+                    # Portable / Zip mode: safe in-place upgrade with user data preservation & complete cleanup
                     temp_dir = os.path.join(game_dir, "_update_temp")
                     main_py_path = os.path.join(game_dir, "main.py")
                     bat_path = os.path.join(game_dir, "Jugar.bat")
+                    current_pid = os.getpid()
 
                     ps_commands = [
-                        "Start-Sleep -Milliseconds 800",
+                        "$ErrorActionPreference = 'SilentlyContinue'",
+                        f"Wait-Process -Id {current_pid} -Timeout 6 -ErrorAction SilentlyContinue",
+                        "Start-Sleep -Seconds 1",
+                        f"if (Test-Path '{game_dir}\\data.json') {{ Copy-Item -Path '{game_dir}\\data.json' -Destination '{game_dir}\\data_save.tmp' -Force }}",
                         f"if (Test-Path '{temp_dir}') {{ Remove-Item -Path '{temp_dir}' -Recurse -Force }}",
                         f"Expand-Archive -Path '{target_path}' -DestinationPath '{temp_dir}' -Force",
-                        f"$src = if (Test-Path '{temp_dir}\\BlockBlast_Portable') {{ '{temp_dir}\\BlockBlast_Portable\\*' }} else {{ '{temp_dir}\\*' }}",
-                        f"Copy-Item -Path $src -Destination '{game_dir}' -Recurse -Force",
-                        f"Remove-Item -Path '{temp_dir}' -Recurse -Force",
+                        f"$src = if (Test-Path '{temp_dir}\\BlockBlast_Portable') {{ '{temp_dir}\\BlockBlast_Portable' }} else {{ '{temp_dir}' }}",
+                        f"if (Test-Path \"$src\\src\") {{ Copy-Item -Path \"$src\\src\" -Destination '{game_dir}' -Recurse -Force }}",
+                        f"Get-ChildItem -Path $src -File | ForEach-Object {{ if ($_.Name -ne 'data.json' -and $_.Name -ne 'data.json.bak') {{ Copy-Item -Path $_.FullName -Destination '{game_dir}' -Force }} }}",
+                        f"if (Test-Path \"$src\\runtime\") {{ Copy-Item -Path \"$src\\runtime\\*\" -Destination '{game_dir}\\runtime' -Recurse -Force -ErrorAction SilentlyContinue }}",
+                        f"if (Test-Path '{game_dir}\\data_save.tmp') {{ Move-Item -Path '{game_dir}\\data_save.tmp' -Destination '{game_dir}\\data.json' -Force }}",
+                        f"if (Test-Path '{temp_dir}') {{ Remove-Item -Path '{temp_dir}' -Recurse -Force }}",
                         f"if (Test-Path '{target_path}') {{ Remove-Item -Path '{target_path}' -Force }}",
-                        f"if (Test-Path '{bat_path}') {{ Start-Process '{bat_path}' }} else {{ Start-Process '{sys.executable}' -ArgumentList '{main_py_path}' }}"
+                        f"Get-ChildItem -Path '{game_dir}\\src' -Filter '__pycache__' -Recurse -Directory | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue",
+                        f"if (Test-Path '{bat_path}') {{ Start-Process -FilePath '{bat_path}' -WorkingDirectory '{game_dir}' }} else {{ Start-Process -FilePath '{sys.executable}' -ArgumentList '{main_py_path}' -WorkingDirectory '{game_dir}' }}"
                     ]
                     cmd = "; ".join(ps_commands)
                     subprocess.Popen(["powershell", "-WindowStyle", "Hidden", "-Command", cmd], shell=False)

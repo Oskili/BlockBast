@@ -81,8 +81,6 @@ def build():
     log("Copiando codigo del juego...")
     shutil.copytree("src", os.path.join(PORTABLE_DIR, "src"))
     shutil.copy("main.py", os.path.join(PORTABLE_DIR, "main.py"))
-    if os.path.exists("data.json"):
-        shutil.copy("data.json", os.path.join(PORTABLE_DIR, "data.json"))
     if os.path.exists("README.md"):
         shutil.copy("README.md", os.path.join(PORTABLE_DIR, "README.md"))
 
